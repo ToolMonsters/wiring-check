@@ -19,7 +19,7 @@
     color: #16314d; min-height: 100vh; display: flex; flex-direction: column;
     -webkit-font-smoothing: antialiased;
   }
-  main { flex: 1; max-width: 660px; margin: 0 auto; padding: 78px 22px 0; width: 100%; }
+  main { flex: 1; max-width: 660px; margin: 0 auto; padding: 78px 22px 92px; width: 100%; }
 
   /* ---------- head ---------- */
   .head { text-align: center; margin-bottom: 34px; }
@@ -119,20 +119,12 @@
     font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 13.5px; color: #9aa4b4; }
   .again:hover { color: #2f6fe0; }
 
-  footer { margin-top: 92px; background: url("end.avif") center top / cover no-repeat,
-           linear-gradient(180deg, #bfe0f5 0%, #a6d2ef 100%); }
-  .fbar { max-width: 1040px; margin: 0 auto; padding: 200px 24px 26px;
-    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px;
-    color: #16314d; font-weight: 600; font-size: 14px; }
-  .fbar a { color: #16314d; text-decoration: none; }
-  .fbar a:hover { opacity: .7; }
 
   @media (max-width: 640px) {
     body { background-attachment: scroll; }
-    main { padding: 46px 16px 0; }
+    main { padding: 46px 16px 60px; }
     .card { padding: 26px 22px 24px; border-radius: 20px; }
     .ans { padding: 16px 16px 16px 19px; font-size: 16px; }
-    .fbar { padding-top: 150px; justify-content: center; text-align: center; }
   }
 </style>
 </head>
@@ -166,12 +158,6 @@
   </div>
 </main>
 
-<footer>
-  <div class="fbar">
-    <span>© 2026 Tool Monsters</span>
-    <a href="https://toolmonsters.com">toolmonsters.com</a>
-  </div>
-</footer>
 
 <script>
 (function () {
