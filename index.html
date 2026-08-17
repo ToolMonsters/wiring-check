@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>The AI Wiring Check — Tool Monsters</title>
+<meta name="theme-color" content="#bfe0f5" />
+<meta name="description" content="5 questions to find out whether you need a better model, or a better system around it." />
+<link rel="icon" type="image/png" href="fav.png" />
+<link rel="apple-touch-icon" href="fav.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Caveat:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: url("back.png") center top / cover fixed no-repeat, #bfe0f5;
+    color: #16314d; min-height: 100vh; display: flex; flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { flex: 1; max-width: 660px; margin: 0 auto; padding: 78px 22px 0; width: 100%; }
+
+  /* ---------- head ---------- */
+  .head { text-align: center; margin-bottom: 34px; }
+  .head h1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700;
+    font-size: clamp(28px, 4.8vw, 42px); line-height: 1.06; letter-spacing: -.024em; }
+  .head p { margin: 14px auto 0; max-width: 420px; font-size: 16.5px; line-height: 1.55; color: #2c4a66; }
+
+  /* ---------- card ---------- */
+  .card { background: #fff; border-radius: 26px; padding: 34px 34px 30px;
+    box-shadow: 0 40px 78px -46px rgba(22,49,77,.62); }
+
+  /* ---------- progress ---------- */
+  .prog-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .prog-top b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 12px;
+    letter-spacing: .15em; text-transform: uppercase; color: #2f6fe0; }
+  .prog-top span { font-size: 12.5px; color: #9aa4b4; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: #eaf0f8; border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 20%; border-radius: 4px;
+    background: linear-gradient(90deg, #3a7bed, #245bce);
+    transition: width .38s cubic-bezier(.2,.8,.2,1); }
+
+  /* ---------- question ---------- */
+  .qwrap { transition: opacity .18s ease, transform .18s ease; }
+  .qwrap.out { opacity: 0; transform: translateY(6px); }
+  .q { margin-top: 26px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700;
+    font-size: clamp(20px, 2.9vw, 26px); line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+
+  .answers { margin-top: 24px; display: flex; flex-direction: column; gap: 11px; }
+  .ans {
+    position: relative; text-align: left; cursor: pointer; width: 100%;
+    background: #f7fafd; border: 1px solid rgba(22,49,77,.09); border-radius: 15px;
+    padding: 17px 20px 17px 22px; font-family: inherit; font-size: 16.5px; line-height: 1.5;
+    color: #33425a; overflow: hidden;
+    transition: background .16s ease, border-color .16s ease, transform .16s cubic-bezier(.2,.8,.2,1);
+  }
+  .ans::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: #2f6fe0; transform: scaleY(0); transform-origin: center;
+    transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+  .ans:hover { background: #fff; border-color: rgba(47,111,224,.4); transform: translateY(-2px); }
+  .ans:hover::before { transform: scaleY(1); }
+  .ans:active { transform: translateY(0); }
+  .ans.picked { background: #eaf1fb; border-color: #2f6fe0; }
+  .ans.picked::before { transform: scaleY(1); }
+
+  .back { margin-top: 20px; background: none; border: 0; cursor: pointer; padding: 0;
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 13.5px; color: #9aa4b4; }
+  .back:hover { color: #2f6fe0; }
+  .back[hidden] { display: none; }
+
+  /* ---------- results ---------- */
+  #result { display: none; }
+  .badge { display: inline-flex; align-items: baseline; gap: 10px;
+    background: linear-gradient(135deg, #3a7bed, #245bce); color: #fff;
+    border-radius: 14px; padding: 12px 20px; box-shadow: 0 16px 30px -16px rgba(47,111,224,.9); }
+  .badge b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -.02em; }
+  .badge span { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 12px;
+    letter-spacing: .14em; text-transform: uppercase; opacity: .9; }
+
+  .verdict { margin-top: 22px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700;
+    font-size: 12px; letter-spacing: .15em; text-transform: uppercase; color: #2f6fe0; }
+  .gap { margin-top: 8px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700;
+    font-size: clamp(24px, 3.6vw, 33px); letter-spacing: -.024em; line-height: 1.14; }
+  .diag { margin-top: 14px; font-size: 17.5px; line-height: 1.62; color: #3a4a61; }
+
+  .fix { margin-top: 24px; background: #f5f9fe; border-radius: 16px; padding: 20px 22px; }
+  .fix b { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700;
+    font-size: 11.5px; letter-spacing: .15em; text-transform: uppercase; color: #2f6fe0; }
+  .fix p { margin-top: 8px; font-size: 16.5px; line-height: 1.6; color: #16314d; }
+
+  .scores { margin-top: 26px; }
+  .srow { display: flex; align-items: center; gap: 13px; padding: 11px 0;
+    border-bottom: 1px solid rgba(22,49,77,.07); }
+  .srow:last-child { border-bottom: 0; }
+  .mark { flex: 0 0 auto; width: 25px; height: 25px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .mark.ok { background: rgba(47,111,224,.12); color: #2456b8; }
+  .mark.mid { background: rgba(255,176,32,.18); color: #a8720a; }
+  .mark.no { background: rgba(22,49,77,.08); color: #7b8798; }
+  .srow span { font-size: 16.5px; color: #33425a; }
+  .srow.weak span { font-weight: 600; color: #16314d; }
+
+  .recs { margin-top: 26px; }
+  .rec { padding-left: 20px; border-left: 3px solid #dbe6f4; margin-top: 18px; }
+  .rec b { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700;
+    font-size: 13px; color: #2f6fe0; letter-spacing: .03em; }
+  .rec p { margin-top: 6px; font-size: 16px; line-height: 1.58; color: #3a4a61; }
+
+  .cta { margin-top: 34px; padding-top: 28px; border-top: 1px solid rgba(22,49,77,.1); text-align: center; }
+  .cta h3 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 21px; letter-spacing: -.02em; }
+  .cta p { margin-top: 8px; font-size: 15.5px; line-height: 1.55; color: #7b8798; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px;
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 16.5px;
+    padding: 15px 30px; border-radius: 11px; text-decoration: none; color: #fff; background: #2f6fe0;
+    transition: transform .2s cubic-bezier(.2,.8,.2,1), background .18s ease, box-shadow .2s ease; }
+  .btn:hover { transform: translateY(-2px); background: #3576e6; box-shadow: 0 14px 26px -10px rgba(47,103,216,.6); }
+  .again { display: block; margin: 18px auto 0; background: none; border: 0; cursor: pointer;
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 13.5px; color: #9aa4b4; }
+  .again:hover { color: #2f6fe0; }
+
+  footer { margin-top: 92px; background: url("end.avif") center top / cover no-repeat,
+           linear-gradient(180deg, #bfe0f5 0%, #a6d2ef 100%); }
+  .fbar { max-width: 1040px; margin: 0 auto; padding: 200px 24px 26px;
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px;
+    color: #16314d; font-weight: 600; font-size: 14px; }
+  .fbar a { color: #16314d; text-decoration: none; }
+  .fbar a:hover { opacity: .7; }
+
+  @media (max-width: 640px) {
+    body { background-attachment: scroll; }
+    main { padding: 46px 16px 0; }
+    .card { padding: 26px 22px 24px; border-radius: 20px; }
+    .ans { padding: 16px 16px 16px 19px; font-size: 16px; }
+    .fbar { padding-top: 150px; justify-content: center; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="head">
+    <h1>The AI Wiring Check</h1>
+    <p>5 questions to find out whether you need a better model, or a better system around it.</p>
+  </div>
+
+  <div class="card">
+    <!-- QUIZ -->
+    <div id="quiz">
+      <div class="prog-top">
+        <b id="qcount">Question 1 of 5</b>
+        <span id="pct">0%</span>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+
+      <div class="qwrap" id="qwrap">
+        <p class="q" id="qtext"></p>
+        <div class="answers" id="answers"></div>
+      </div>
+
+      <button class="back" id="back" hidden>← Previous question</button>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result"></div>
+  </div>
+</main>
+
+<footer>
+  <div class="fbar">
+    <span>© 2026 Tool Monsters</span>
+    <a href="https://toolmonsters.com">toolmonsters.com</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var TALLY_URL = "#"; // <-- put your Tally link here
+
+  var QUESTIONS = [
+    { cat: "Context",
+      q: "A new person joins your team. Does the AI already know how you work?",
+      a: ["No. You have to explain everything again.",
+          "Some of it is documented, but you still fill in the gaps.",
+          "Yes. It starts with the right rules, context and examples."] },
+    { cat: "Standard",
+      q: "Two people ask the AI for the same kind of work. What happens?",
+      a: ["Different structure, tone and quality every time.",
+          "Usually close, but it still drifts.",
+          "Same standard, structure and quality."] },
+    { cat: "Model Capability",
+      q: "Give the AI the right context, rules and examples. Can it actually do the task?",
+      a: ["No. It still gets the core task wrong.",
+          "Mostly, but it needs meaningful correction.",
+          "Yes. It reliably does the task within clear boundaries."] },
+    { cat: "Workflow",
+      q: "The work your team repeats every week: how does it run?",
+      a: ["A human does it manually.",
+          "Someone copies the same prompt every time.",
+          "It runs as a workflow. Humans handle exceptions."] },
+    { cat: "Guardrails",
+      q: "Has anyone decided what the AI is allowed to do on its own?",
+      a: ["No.",
+          "There are unwritten rules people generally follow.",
+          "Yes. What it can read, write, send or change is explicit."] }
+  ];
+
+  var CATS = {
+    "Context": {
+      diag: "Your AI starts every task blind. It can only be as good as what it is told, and right now it is not told much.",
+      fix: "Write one source of truth: the rules, the examples and the context the AI should read before it does anything.",
+      r0: "Your AI starts every task from zero. Create one source of truth containing the rules, examples and information it should read before working.",
+      r1: "Some context exists, but people still have to fill in the gaps. Consolidate the information the AI needs into a reliable source it can access every time."
+    },
+    "Standard": {
+      diag: "The AI does what it is asked. The trouble is that everyone asks differently, so everyone gets something different back.",
+      fix: "Write down what a good output looks like: structure, tone, required fields, one example. Then make everyone point at it.",
+      r0: "Your outputs depend too much on who asks. Define what good looks like: structure, tone, required fields and examples.",
+      r1: "You have an informal standard, but it still drifts. Turn it into an explicit output specification everyone uses."
+    },
+    "Model Capability": {
+      diag: "You gave it what it needs and it still misses the core task. This is the one case where more wiring will not save you.",
+      fix: "Try a stronger model on the exact step that fails. If it still fails, split the task into smaller ones or keep that part human.",
+      r0: "The model still struggles even with the right instructions and context. Test a stronger model, break the task into smaller steps, or keep this part human.",
+      r1: "The model can do most of the task but still needs correction. Identify exactly where it fails before changing the entire workflow."
+    },
+    "Workflow": {
+      diag: "Your AI can probably do the work. But someone still has to remember to start it manually every time.",
+      fix: "Turn one recurring prompt into a workflow with a trigger, defined inputs, a standard output and an exception path.",
+      r0: "The work is still fully manual. Start with one repetitive task and define its trigger, inputs, output and exception path.",
+      r1: "You already have a repeatable prompt. The next step is to stop relying on someone to copy and paste it manually."
+    },
+    "Guardrails": {
+      diag: "Nothing has gone wrong yet. That is luck rather than design, because nobody has written down what the AI may do alone.",
+      fix: "Decide in writing what it can read, write, send and change without a human approving it first.",
+      r0: "Nobody has defined what the AI can do alone. Decide what it may read, write, send or change without approval.",
+      r1: "Your boundaries exist only in people's heads. Write them down and make them part of the workflow."
+    }
+  };
+
+  var PRIORITY = ["Context", "Standard", "Model Capability", "Workflow", "Guardrails"];
+
+  var answers = [];
+  var i = 0;
+
+  var qwrap = document.getElementById("qwrap");
+  var qtext = document.getElementById("qtext");
+  var box = document.getElementById("answers");
+  var bar = document.getElementById("bar");
+  var qcount = document.getElementById("qcount");
+  var pct = document.getElementById("pct");
+  var back = document.getElementById("back");
+  var quiz = document.getElementById("quiz");
+  var result = document.getElementById("result");
+
+  function render() {
+    var Q = QUESTIONS[i];
+    qcount.textContent = "Question " + (i + 1) + " of " + QUESTIONS.length;
+    var done = Math.round((i / QUESTIONS.length) * 100);
+    bar.style.width = done + "%";
+    pct.textContent = done + "%";
+    qtext.textContent = Q.q;
+    box.innerHTML = "";
+    Q.a.forEach(function (text, p) {
+      var b = document.createElement("button");
+      b.className = "ans" + (answers[i] === p ? " picked" : "");
+      b.type = "button";
+      b.textContent = text;
+      b.addEventListener("click", function () { pick(p); });
+      box.appendChild(b);
+    });
+    back.hidden = i === 0;
+  }
+
+  function pick(p) {
+    answers[i] = p;
+    qwrap.classList.add("out");
+    setTimeout(function () {
+      if (i < QUESTIONS.length - 1) { i++; render(); qwrap.classList.remove("out"); }
+      else { finish(); }
+    }, 180);
+  }
+
+  back.addEventListener("click", function () {
+    if (i === 0) return;
+    qwrap.classList.add("out");
+    setTimeout(function () { i--; render(); qwrap.classList.remove("out"); }, 180);
+  });
+
+  function mark(p) {
+    if (p === 2) return ['ok', '✓'];
+    if (p === 1) return ['mid', '△'];
+    return ['no', '✕'];
+  }
+
+  function finish() {
+    var scores = {};
+    QUESTIONS.forEach(function (Q, n) { scores[Q.cat] = answers[n]; });
+
+    var total = answers.reduce(function (a, b) { return a + b; }, 0);
+    var label = total <= 3 ? "Unwired" : (total <= 7 ? "Partially Wired" : "Wired");
+
+    // lowest category, ties broken by PRIORITY order
+    var lowest = PRIORITY[0];
+    PRIORITY.forEach(function (c) { if (scores[c] < scores[lowest]) lowest = c; });
+
+    // model problem vs wiring problem
+    var modelProblem = scores["Model Capability"] === 0 &&
+                       scores["Context"] === 2 && scores["Standard"] === 2;
+
+    var perfect = total === 10;
+
+    var verdict, head, diag, fix;
+    if (perfect) {
+      verdict = "Nothing is broken";
+      head = "You are wired";
+      diag = "Context, standards, workflow and guardrails are all in place, and the model does the job inside them. At this point the gain is no longer in fixing, it is in widening: same wiring, more teams.";
+      fix = "Take the team that works and copy its wiring to the one that does not. Start with whichever team asks the AI for the same thing every week.";
+    } else if (modelProblem) {
+      verdict = "Possible model problem";
+      head = "The model may be the bottleneck";
+      diag = "Your AI has the right context and clear standards, but it still struggles with the core task. The model itself may be the bottleneck.";
+      fix = CATS["Model Capability"].fix;
+    } else {
+      verdict = "This looks like a wiring problem";
+      head = "Your biggest gap: " + lowest;
+      diag = CATS[lowest].diag;
+      fix = CATS[lowest].fix;
+    }
+
+    var rows = PRIORITY.map(function (c) {
+      var m = mark(scores[c]);
+      return '<div class="srow' + (!perfect && c === lowest ? ' weak' : '') + '">' +
+             '<span class="mark ' + m[0] + '">' + m[1] + '</span><span>' + c + '</span></div>';
+    }).join("");
+
+    var recs = PRIORITY.filter(function (c) { return scores[c] < 2; }).map(function (c) {
+      return '<div class="rec"><b>' + c + '</b><p>' + (scores[c] === 0 ? CATS[c].r0 : CATS[c].r1) + '</p></div>';
+    }).join("");
+
+    result.innerHTML =
+      '<div class="badge"><b>' + total + '/10</b><span>' + label + '</span></div>' +
+      '<p class="verdict">' + verdict + '</p>' +
+      '<h2 class="gap">' + head + '</h2>' +
+      '<p class="diag">' + diag + '</p>' +
+      '<div class="fix"><b>Fix this first</b><p>' + fix + '</p></div>' +
+      '<div class="scores">' + rows + '</div>' +
+      (recs ? '<div class="recs">' + recs + '</div>' : '') +
+      '<div class="cta"><h3>Want the full wiring plan?</h3>' +
+      '<p>The five fixes above, sequenced for your team, with what to build first.</p>' +
+      '<a class="btn" href="' + TALLY_URL + '" data-tally>Get my AI Wiring Plan ' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 6l6 6-6 6"/></svg></a>' +
+      '<button class="again" id="again">Take it again</button></div>';
+
+    quiz.style.display = "none";
+    result.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    document.getElementById("again").addEventListener("click", function () {
+      answers = []; i = 0;
+      result.style.display = "none";
+      quiz.style.display = "block";
+      qwrap.classList.remove("out");
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
